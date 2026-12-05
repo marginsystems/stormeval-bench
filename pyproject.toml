@@ -1,0 +1,25 @@
+[build-system]
+requires = ["hatchling>=1.25.0"]
+build-backend = "hatchling.build"
+
+[project]
+name = "stormeval-bench"
+version = "0.1.0"
+description = "Reproducible, open runner for code review benchmarks using Martian's unchanged MIT evaluation pipeline."
+readme = "README.md"
+license = { file = "LICENSE" }
+requires-python = ">=3.11"
+dependencies = [
+    "openai>=1.50.0,<3.0.0",
+    "tqdm>=4.66.0,<5.0.0",
+]
+
+[project.scripts]
+stormeval-bench = "stormeval_bench.cli:main"
+
+[project.urls]
+Homepage = "https://github.com/marginsystems/stormeval-bench"
+Repository = "https://github.com/marginsystems/stormeval-bench"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/stormeval_bench"]
