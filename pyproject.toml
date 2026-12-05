@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "stormeval-bench"
-version = "0.1.0"
+version = "0.2.0"
 description = "Reproducible, open runner for code review benchmarks using Martian's unchanged MIT evaluation pipeline."
 readme = "README.md"
 license = { file = "LICENSE" }

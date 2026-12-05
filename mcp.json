@@ -1,0 +1,16 @@
+{
+  "mcpServers": {
+    "stormeval": {
+      "url": "https://api.mergestorm.ai/api/v1/stormeval/mcp"
+    },
+    "stormeval-stdio": {
+      "command": "uvx",
+      "args": [
+        "--from",
+        "git+https://github.com/marginsystems/stormeval-bench@v0.2.0",
+        "stormeval-bench",
+        "mcp"
+      ]
+    }
+  }
+}

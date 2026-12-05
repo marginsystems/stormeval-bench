@@ -73,6 +73,61 @@ OPENAI_API_KEY=sk-... uvx --from git+https://github.com/marginsystems/stormeval-
 
 You can also use Martian's API gateway (`MARTIAN_API_KEY=...`, default model `openai/gpt-5.2`, base URL `https://api.withmartian.com/v1`) or pass `--judge` and `--base-url` explicitly. Add `--work-dir ./work` to keep Martian's intermediate files (`benchmark_data.json`, `candidates.json`, `dedup_groups.json`, `evaluations.json`) and resume interrupted runs.
 
+## Submit to the public board (free sponsored judging)
+
+Mergestorm sponsors GPT-5.2 judge calls for public submissions — up to **$10 per team per month** (with a **$3/run** hard stop). Authenticate with either your GitHub token (`gh auth token`, account at least 30 days old) or a Mergestorm API key (`MERGESTORM_API_KEY`). Completed scores and raw review comments are published on the public board at https://mergestorm.ai/stormeval.
+
+### Via CLI
+
+```bash
+GITHUB_TOKEN="$(gh auth token)" uvx --from git+https://github.com/marginsystems/stormeval-bench@v0.2.0 \
+  stormeval-bench submit ./my-reviews.json \
+  --tool "My Reviewer" \
+  --tool-version "1.0.0" \
+  --runner vendor \
+  --wait
+```
+
+Useful subcommands:
+
+- `stormeval-bench leaderboard --track martian-offline-50 --profile core`
+- `stormeval-bench status <submission-id> --wait`
+- `stormeval-bench quota`
+
+### Via MCP server
+
+**Hosted Streamable HTTP MCP endpoint (no local install):**
+
+```json
+{
+  "mcpServers": {
+    "stormeval": {
+      "url": "https://api.mergestorm.ai/api/v1/stormeval/mcp"
+    }
+  }
+}
+```
+
+**Local stdio MCP server:**
+
+```json
+{
+  "mcpServers": {
+    "stormeval-stdio": {
+      "command": "uvx",
+      "args": [
+        "--from",
+        "git+https://github.com/marginsystems/stormeval-bench@v0.2.0",
+        "stormeval-bench",
+        "mcp"
+      ]
+    }
+  }
+}
+```
+
+Read-only tools (`stormeval_list_tracks`, `stormeval_get_prs`, `stormeval_get_leaderboard`, `stormeval_get_submission`) work without credentials. Pass a Bearer token (`Authorization: Bearer ...` on HTTP, or `GITHUB_TOKEN` / `MERGESTORM_API_KEY` on stdio) for `stormeval_check_quota` and `stormeval_submit_run`.
+
 ## Why Martian's pipeline is vendored unchanged
 
 Every file under `src/stormeval_bench/vendor/martian/` (`step2_extract_comments.py`, `step2_5_dedup_candidates.py`, `step3_judge_comments.py`, `golden_comments/*.json`, and `LICENSE`) is copied byte-for-byte from `withmartian/code-review-benchmark` at commit `e616e849755441da38f18bf3adba2c9583b03803` — the exact revision behind Martian's published September 8, 2026 leaderboard evaluations.

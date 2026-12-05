@@ -1,0 +1,13 @@
+{
+  "name": "stormeval-bench",
+  "version": "0.2.0",
+  "description": "Open code review benchmark: fetch PR tracks, read published scores, and submit runs for free sponsored judging.",
+  "author": {
+    "name": "Mergestorm",
+    "url": "https://mergestorm.ai"
+  },
+  "homepage": "https://mergestorm.ai/stormeval",
+  "repository": "https://github.com/marginsystems/stormeval-bench",
+  "license": "MIT",
+  "mcpServers": ".mcp.json"
+}

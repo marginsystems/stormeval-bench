@@ -1,0 +1,18 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.marginsystems/stormeval-bench",
+  "title": "StormEval",
+  "description": "Open code review benchmark: fetch PR tracks, view current scores, and submit runs for free sponsored judging.",
+  "websiteUrl": "https://mergestorm.ai/stormeval",
+  "repository": {
+    "url": "https://github.com/marginsystems/stormeval-bench",
+    "source": "github"
+  },
+  "version": "0.2.0",
+  "remotes": [
+    {
+      "type": "streamable-http",
+      "url": "https://api.mergestorm.ai/api/v1/stormeval/mcp"
+    }
+  ]
+}
