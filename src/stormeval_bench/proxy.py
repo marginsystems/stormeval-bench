@@ -1,9 +1,11 @@
 from __future__ import annotations
 
+import gzip
 import json
 import threading
 import urllib.error
 import urllib.request
+import zlib
 from dataclasses import dataclass
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from typing import Callable
@@ -29,6 +31,7 @@ _HOP_BY_HOP = frozenset(
         "upgrade",
         "host",
         "content-length",
+        "accept-encoding",
     }
 )
 
@@ -107,7 +110,15 @@ class MeteringProxy:
             self._in_flight_reserved += reserve
             return True
 
-    def _settle(self, reserve: float, response_bytes: bytes | None) -> bool:
+    def _decode_body(self, response_bytes: bytes, content_encoding: str) -> bytes:
+        enc = content_encoding.lower()
+        if "gzip" in enc:
+            return gzip.decompress(response_bytes)
+        if "deflate" in enc:
+            return zlib.decompress(response_bytes)
+        return response_bytes
+
+    def _settle(self, reserve: float, response_bytes: bytes | None, content_encoding: str = "") -> bool:
         exceeded_now = False
         prompt_tokens = 0
         completion_tokens = 0
@@ -115,7 +126,8 @@ class MeteringProxy:
         usd = 0.0
         if response_bytes:
             try:
-                parsed = json.loads(response_bytes.decode("utf-8"))
+                decoded = self._decode_body(response_bytes, content_encoding)
+                parsed = json.loads(decoded.decode("utf-8"))
                 usage = parsed.get("usage")
                 if isinstance(usage, dict):
                     prompt_tokens = int(usage.get("prompt_tokens") or 0)
@@ -189,26 +201,30 @@ class MeteringProxy:
                     for k, v in self.headers.items()
                     if k.lower() not in _HOP_BY_HOP
                 }
+                headers["Accept-Encoding"] = "identity"
                 req = urllib.request.Request(target_url, data=body if body else None, headers=headers, method=self.command)
                 status = 502
                 resp_headers: list[tuple[str, str]] = []
                 resp_body = b""
+                resp_encoding = ""
                 ok = False
                 try:
                     with urllib.request.urlopen(req, timeout=proxy.timeout_seconds) as resp:
                         status = resp.status
                         resp_headers = [(k, v) for k, v in resp.getheaders() if k.lower() not in _HOP_BY_HOP]
+                        resp_encoding = resp.headers.get("Content-Encoding", "")
                         resp_body = resp.read()
                         ok = 200 <= status < 300
                 except urllib.error.HTTPError as err:
                     status = err.code
                     resp_headers = [(k, v) for k, v in err.headers.items() if k.lower() not in _HOP_BY_HOP] if err.headers else []
+                    resp_encoding = err.headers.get("Content-Encoding", "") if err.headers else ""
                     resp_body = err.read()
                 except Exception as exc:
                     resp_body = json.dumps({"error": {"message": str(exc)}}).encode("utf-8")
                     resp_headers = [("Content-Type", "application/json")]
 
-                exceeded_now = proxy._settle(reserve, resp_body if ok else None)
+                exceeded_now = proxy._settle(reserve, resp_body if ok else None, resp_encoding)
                 if exceeded_now and proxy.on_budget_exceeded is not None:
                     proxy.on_budget_exceeded()
 
