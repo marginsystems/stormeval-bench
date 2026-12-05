@@ -2,7 +2,7 @@
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "io.github.marginsystems/stormeval-bench",
   "title": "StormEval",
-  "description": "Open code review benchmark: fetch PR tracks, view current scores, and submit runs for free sponsored judging.",
+  "description": "Open code review benchmark: fetch PR tracks, view scores, and submit runs for free judging.",
   "websiteUrl": "https://mergestorm.ai/stormeval",
   "repository": {
     "url": "https://github.com/marginsystems/stormeval-bench",
