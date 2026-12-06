@@ -75,7 +75,7 @@ You can also use Martian's API gateway (`MARTIAN_API_KEY=...`, default model `op
 
 ## Submit to the public board (free sponsored judging)
 
-Mergestorm sponsors GPT-5.2 judge calls for public submissions — up to **$10 per team per month** (with a **$3/run** hard stop). Authenticate with either your GitHub token (`gh auth token`, account at least 30 days old) or a Mergestorm API key (`MERGESTORM_API_KEY`). Completed scores and raw review comments are published on the public board at https://mergestorm.ai/stormeval.
+Mergestorm sponsors GPT-5.2 judge calls for public submissions — up to **$10 per team per month** (with a **$3/run** hard stop). Authenticate with either your GitHub token (`gh auth token`, account at least 30 days old) or a Mergestorm API key (`MERGESTORM_API_KEY`). Completed scores and raw review comments are published on the public board at https://stormeval.com.
 
 ### Via CLI
 
@@ -104,11 +104,13 @@ Useful subcommands:
 {
   "mcpServers": {
     "stormeval": {
-      "url": "https://api.mergestorm.ai/api/v1/stormeval/mcp"
+      "url": "https://stormeval.com/mcp"
     }
   }
 }
 ```
+
+(The direct API endpoint `https://api.mergestorm.ai/api/v1/stormeval/mcp` is also active and serves the same tools.)
 
 **Local stdio MCP server:**
 
