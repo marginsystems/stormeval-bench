@@ -14,26 +14,62 @@ from .runner import BudgetExceededError, run_martian_pipeline
 from .scoring import format_score_table, verify_judged_payload
 
 
-def _cmd_prs(args: argparse.Namespace) -> int:
-    prs = load_golden_prs()
+def _cmd_tracks(args: argparse.Namespace) -> int:
+    client = StormevalClient(api_base=args.api_base)
+    data = client.list_tracks()
+    tracks = data.get("tracks", [])
     if args.json:
-        out = [
-            {
-                "key": pr["key"],
-                "project": pr["project"],
-                "project_name": pr["project_name"],
-                "pull_request": pr["url"],
-                "original_url": pr["original_url"],
-                "pr_title": pr["pr_title"],
-                "answer_key_items": len(pr["comments"]),
-            }
-            for pr in prs
-        ]
-        print(json.dumps(out, indent=2))
+        print(json.dumps(data, indent=2))
+        return 0
+    print(f"{'Track ID':<22} {'Kind':<8} {'PRs':>4} {'Public':>7} {'Held-out':>9} {'Judge':<10} Name")
+    print("-" * 84)
+    for t in tracks:
+        print(
+            f"{t['id']:<22} {t['kind']:<8} {t['pr_count']:>4} {t['public_items_count']:>7} "
+            f"{t['private_items_count']:>9} {t['default_judge']:<10} {t['name']}"
+        )
+    return 0
+
+
+def _cmd_prs(args: argparse.Namespace) -> int:
+    track_id = args.track
+    if track_id == "martian-offline-50" and not args.api_base:
+        prs = load_golden_prs()
+        if args.json:
+            out = [
+                {
+                    "key": pr["key"],
+                    "project": pr["project"],
+                    "project_name": pr["project_name"],
+                    "pull_request": pr["url"],
+                    "original_url": pr["original_url"],
+                    "pr_title": pr["pr_title"],
+                    "answer_key_items": len(pr["comments"]),
+                }
+                for pr in prs
+            ]
+            print(json.dumps(out, indent=2))
+            return 0
+        for idx, pr in enumerate(prs, 1):
+            print(f"{idx:2d}. [{pr['project_name']:<9}] {pr['url']}  ({len(pr['comments'])} items)")
+        print(f"\nTotal: {len(prs)} pull requests, {sum(len(p['comments']) for p in prs)} golden items")
+        return 0
+
+    client = StormevalClient(api_base=args.api_base)
+    bundle = client.get_track_prs(track_id)
+    prs = bundle.get("prs", [])
+    track = bundle.get("track", {})
+    if args.json:
+        print(json.dumps(prs, indent=2))
         return 0
     for idx, pr in enumerate(prs, 1):
-        print(f"{idx:2d}. [{pr['project_name']:<9}] {pr['url']}  ({len(pr['comments'])} items)")
-    print(f"\nTotal: {len(prs)} pull requests, {sum(len(p['comments']) for p in prs)} golden items")
+        label = pr.get("project_name") or pr.get("language") or pr.get("project") or "PR"
+        title = pr.get("pr_title") or ""
+        suffix = f"  {title[:64]}" if title else ""
+        print(f"{idx:2d}. [{label:<10}] {pr['pull_request']}{suffix}")
+    pub = track.get("public_items_count", 0)
+    priv = track.get("private_items_count", 0)
+    print(f"\nTrack: {track_id} | {len(prs)} pull requests | {pub} public items, {priv} private held-out items")
     return 0
 
 
@@ -207,16 +243,32 @@ def _cmd_leaderboard(args: argparse.Namespace) -> int:
         print(json.dumps(board, indent=2))
         return 0
     profile = board["profile"]
+    rows = board.get("rows", [])
+    has_split = any(isinstance(r.get("public_totals"), dict) and isinstance(r.get("private_totals"), dict) for r in rows)
     print(f"StormEval Leaderboard | Track: {board['track_id']} | Profile: {profile}")
     print("")
-    print(f"{'#':>2}  {'Tool':<24} {'Date':<10} {'Runner':<20} {'Found':>5} {'False':>5} {'Prec':>6} {'Rec':>6} {'F1':>6}")
-    print("-" * 92)
-    for idx, row in enumerate(board.get("rows", []), 1):
+    if has_split:
+        print(f"{'#':>2}  {'Tool':<22} {'Date':<10} {'Runner':<18} {'Found':>5} {'False':>5} {'F1':>6} {'PubF1':>6} {'PrivF1':>6}")
+        print("-" * 92)
+    else:
+        print(f"{'#':>2}  {'Tool':<24} {'Date':<10} {'Runner':<20} {'Found':>5} {'False':>5} {'Prec':>6} {'Rec':>6} {'F1':>6}")
+        print("-" * 92)
+    for idx, row in enumerate(rows, 1):
         m = row["totals"][profile]
-        print(
-            f"{idx:>2}  {row['tool_name'][:24]:<24} {row['run_date']:<10} {row['runner_label'][:20]:<20} "
-            f"{m['hits']:>5} {m['false_alarms']:>5} {m['precision']:>5.1f}% {m['recall']:>5.1f}% {m['f1']:>6.2f}"
-        )
+        if has_split:
+            pub_f1 = row.get("public_totals", {}).get(profile, {}).get("f1")
+            priv_f1 = row.get("private_totals", {}).get(profile, {}).get("f1")
+            pub_str = f"{pub_f1:>6.2f}" if isinstance(pub_f1, (int, float)) else "     -"
+            priv_str = f"{priv_f1:>6.2f}" if isinstance(priv_f1, (int, float)) else "     -"
+            print(
+                f"{idx:>2}  {row['tool_name'][:22]:<22} {row['run_date']:<10} {row['runner_label'][:18]:<18} "
+                f"{m['hits']:>5} {m['false_alarms']:>5} {m['f1']:>6.2f} {pub_str} {priv_str}"
+            )
+        else:
+            print(
+                f"{idx:>2}  {row['tool_name'][:24]:<24} {row['run_date']:<10} {row['runner_label'][:20]:<20} "
+                f"{m['hits']:>5} {m['false_alarms']:>5} {m['precision']:>5.1f}% {m['recall']:>5.1f}% {m['f1']:>6.2f}"
+            )
     return 0
 
 
@@ -299,7 +351,14 @@ def build_parser() -> argparse.ArgumentParser:
     p_mcp.add_argument("--token", help="Bearer token (or set STORMEVAL_TOKEN / MERGESTORM_API_KEY / GITHUB_TOKEN).")
     p_mcp.set_defaults(func=_cmd_mcp)
 
-    p_prs = sub.add_parser("prs", help="List the 50 pull requests in Martian's offline set.")
+    p_tracks = sub.add_parser("tracks", help="List active StormEval benchmark tracks (Martian + monthly Fresh cohorts).")
+    p_tracks.add_argument("--api-base", help="Hosted StormEval API base URL.")
+    p_tracks.add_argument("--json", action="store_true", help="Print JSON output.")
+    p_tracks.set_defaults(func=_cmd_tracks)
+
+    p_prs = sub.add_parser("prs", help="List pull requests in a StormEval track (offline Martian 50 or hosted Fresh cohort).")
+    p_prs.add_argument("--track", default="martian-offline-50", help="Track ID (default: martian-offline-50).")
+    p_prs.add_argument("--api-base", help="Hosted StormEval API base URL (required only to override default for Fresh tracks).")
     p_prs.add_argument("--json", action="store_true", help="Print PR manifest as JSON.")
     p_prs.set_defaults(func=_cmd_prs)
 

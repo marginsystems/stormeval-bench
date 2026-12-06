@@ -80,7 +80,7 @@ Mergestorm sponsors GPT-5.2 judge calls for public submissions — up to **$10 p
 ### Via CLI
 
 ```bash
-GITHUB_TOKEN="$(gh auth token)" uvx --from git+https://github.com/marginsystems/stormeval-bench@v0.2.0 \
+GITHUB_TOKEN="$(gh auth token)" uvx --from git+https://github.com/marginsystems/stormeval-bench@v0.3.0 \
   stormeval-bench submit ./my-reviews.json \
   --tool "My Reviewer" \
   --tool-version "1.0.0" \
@@ -90,6 +90,8 @@ GITHUB_TOKEN="$(gh auth token)" uvx --from git+https://github.com/marginsystems/
 
 Useful subcommands:
 
+- `stormeval-bench tracks` — list active tracks (Martian Offline 50 and monthly Fresh TypeScript + Python cohorts)
+- `stormeval-bench prs --track fresh-2026-12 --json` — fetch the 40 PRs for a monthly Fresh cohort (20 TypeScript + 20 Python; 50% of the answer key is public for audit and 50% is held out server-side so no tool can tune on it)
 - `stormeval-bench leaderboard --track martian-offline-50 --profile core`
 - `stormeval-bench status <submission-id> --wait`
 - `stormeval-bench quota`
@@ -117,7 +119,7 @@ Useful subcommands:
       "command": "uvx",
       "args": [
         "--from",
-        "git+https://github.com/marginsystems/stormeval-bench@v0.2.0",
+        "git+https://github.com/marginsystems/stormeval-bench@v0.3.0",
         "stormeval-bench",
         "mcp"
       ]

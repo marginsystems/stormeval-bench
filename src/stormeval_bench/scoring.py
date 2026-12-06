@@ -373,6 +373,23 @@ def format_score_table(summary: dict[str, Any]) -> str:
             f"{m['precision']:>6.2f}% {m['recall']:>6.2f}% {m['f1']:>7.2f} {m['f2']:>7.2f}"
         )
 
+    if isinstance(summary.get("public_totals"), dict) and isinstance(summary.get("private_totals"), dict):
+        pub_core = summary["public_totals"].get("core")
+        priv_core = summary["private_totals"].get("core")
+        if isinstance(pub_core, dict) and isinstance(priv_core, dict):
+            lines.append("")
+            lines.append("Split breakdown (Core):")
+            lines.append(
+                f"  Public key:   {pub_core['hits']}/{pub_core['items']} found, "
+                f"{pub_core['false_alarms']} FA, P {pub_core['precision']:.2f}%, "
+                f"R {pub_core['recall']:.2f}%, F1 {pub_core['f1']:.2f}"
+            )
+            lines.append(
+                f"  Private key:  {priv_core['hits']}/{priv_core['items']} found, "
+                f"{priv_core['false_alarms']} FA, P {priv_core['precision']:.2f}%, "
+                f"R {priv_core['recall']:.2f}%, F1 {priv_core['f1']:.2f}"
+            )
+
     if summary.get("core_by_project"):
         lines.append("")
         lines.append("Core by project:")

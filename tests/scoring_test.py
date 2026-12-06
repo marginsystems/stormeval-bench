@@ -1,7 +1,13 @@
 import unittest
 
 from stormeval_bench.martian import load_golden_prs
-from stormeval_bench.scoring import aggregate_judgements, build_pr_judgement, compute_metrics, verify_judged_payload
+from stormeval_bench.scoring import (
+    aggregate_judgements,
+    build_pr_judgement,
+    compute_metrics,
+    format_score_table,
+    verify_judged_payload,
+)
 
 
 class ScoringTest(unittest.TestCase):
@@ -64,6 +70,24 @@ class ScoringTest(unittest.TestCase):
         self.assertTrue(verified["matches_stored_totals"])
         self.assertEqual(verified["totals"]["all"]["hits"], 1)
         self.assertEqual(verified["totals"]["all"]["false_alarms"], 1)
+
+    def test_format_score_table_renders_public_and_private_split(self) -> None:
+        overall = compute_metrics(28, 7, 12)
+        pub = compute_metrics(15, 3, 5)
+        priv = compute_metrics(13, 4, 7)
+        text = format_score_table(
+            {
+                "tool": "acme-reviewer",
+                "judge": "gpt-5.2",
+                "pull_requests": 40,
+                "totals": {"strict": overall, "core": overall, "all": overall},
+                "public_totals": {"strict": pub, "core": pub, "all": pub},
+                "private_totals": {"strict": priv, "core": priv, "all": priv},
+            }
+        )
+        self.assertIn("Split breakdown (Core):", text)
+        self.assertIn("Public key:", text)
+        self.assertIn("Private key:", text)
 
 
 if __name__ == "__main__":

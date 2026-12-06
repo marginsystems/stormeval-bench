@@ -8,6 +8,8 @@ import urllib.parse
 import urllib.request
 from typing import Any
 
+from . import __version__
+
 DEFAULT_API_BASE = "https://api.mergestorm.ai/api/v1/stormeval"
 
 
@@ -56,7 +58,7 @@ class StormevalClient:
             url = f"{url}?{urllib.parse.urlencode(query)}"
         headers = {
             "Accept": "application/json",
-            "User-Agent": "stormeval-bench/0.2.0",
+            "User-Agent": f"stormeval-bench/{__version__}",
         }
         if require_auth:
             if not self.token:
