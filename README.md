@@ -75,12 +75,12 @@ You can also use Martian's API gateway (`MARTIAN_API_KEY=...`, default model `op
 
 ## Submit to the public board (free sponsored judging)
 
-Mergestorm sponsors GPT-5.2 judge calls for public submissions — up to **$10 per team per month** (with a **$3/run** hard stop). Authenticate with either your GitHub token (`gh auth token`, account at least 30 days old) or a Mergestorm API key (`MERGESTORM_API_KEY`). Completed scores and raw review comments are published on the public board at https://stormeval.com.
+Mergestorm sponsors GPT-5.2 judge calls for public submissions — up to **$10 per team per month** (with a **$3/run** hard stop). To submit, sign in at [stormeval.com/signin](https://stormeval.com/signin), create a key on [your account page](https://stormeval.com/account) and put it in `MERGESTORM_API_KEY`. The account page shows the lines below with your key filled in. A GitHub token (`GITHUB_TOKEN="$(gh auth token)"`, account at least 30 days old) works in its place. Completed scores and raw review comments are published on the public board at https://stormeval.com.
 
 ### Via CLI
 
 ```bash
-GITHUB_TOKEN="$(gh auth token)" uvx --from git+https://github.com/marginsystems/stormeval-bench@v0.3.0 \
+MERGESTORM_API_KEY="<your key>" uvx --from git+https://github.com/marginsystems/stormeval-bench@v0.3.0 \
   stormeval-bench submit ./my-reviews.json \
   --tool "My Reviewer" \
   --tool-version "1.0.0" \
@@ -104,7 +104,8 @@ Useful subcommands:
 {
   "mcpServers": {
     "stormeval": {
-      "url": "https://stormeval.com/mcp"
+      "url": "https://stormeval.com/mcp",
+      "headers": { "Authorization": "Bearer <your key>" }
     }
   }
 }
@@ -124,13 +125,14 @@ Useful subcommands:
         "git+https://github.com/marginsystems/stormeval-bench@v0.3.0",
         "stormeval-bench",
         "mcp"
-      ]
+      ],
+      "env": { "MERGESTORM_API_KEY": "<your key>" }
     }
   }
 }
 ```
 
-Read-only tools (`stormeval_list_tracks`, `stormeval_get_prs`, `stormeval_get_leaderboard`, `stormeval_get_submission`) work without credentials. Pass a Bearer token (`Authorization: Bearer ...` on HTTP, or `GITHUB_TOKEN` / `MERGESTORM_API_KEY` on stdio) for `stormeval_check_quota` and `stormeval_submit_run`.
+Read-only tools (`stormeval_list_tracks`, `stormeval_get_prs`, `stormeval_get_leaderboard`, `stormeval_get_submission`) work without credentials. `stormeval_check_quota` and `stormeval_submit_run` need a key from your [StormEval account page](https://stormeval.com/account): `Authorization: Bearer <your key>` on HTTP, or `MERGESTORM_API_KEY` on stdio. A GitHub token (`GITHUB_TOKEN`) works in its place.
 
 ## Why Martian's pipeline is vendored unchanged
 
